@@ -52,7 +52,8 @@
   ];
 
   /* Геометрия букв (в единицах SVG при font-size 100) */
-  const FS = 100, SW = 22, DEPTH = 10, GAP = 3, WORD_GAP = 46;
+  const FS = 100, SW = 12, GAP = 2, WORD_GAP = 46, BOX_PAD = 7;
+  const UNPICKED = '#D3D3D6'; // буква без выбранного цвета — серый «шарик»
   const FONT_STACK = "Nunito, 'Arial Rounded MT Bold', 'Segoe UI', system-ui, sans-serif";
   const NS = 'http://www.w3.org/2000/svg';
   const ALLOWED = /[\p{Script=Latin}\p{Script=Cyrillic}\p{Nd}&!?.\- ]/u;
@@ -66,9 +67,9 @@
     lang: 'ru',
     size: 10,
     text: '',
-    styles: [],
-    def: { c: 'sky', t: 'plain' },
-    sel: new Set(),
+    styles: [],                    // { c: id цвета | null (ещё не выбран), t: id узора }
+    def: { c: null, t: 'plain' },  // выбор, сделанный до ввода имени
+    cur: 0,                        // текущая буква — красим по одной
     note: '',
     tab: 'color'
   };
@@ -88,7 +89,9 @@
     return forms[2];
   };
   const letters = () => [...state.text].filter(ch => ch !== ' ');
-  const colorName = id => (C[id] || C.sky)[state.lang] || C[id].ru;
+  const colorName = id => (C[id] ? C[id][state.lang] : '—');
+  const colorHex = id => (C[id] ? C[id].hex : UNPICKED);
+  const unpicked = () => state.styles.findIndex(s => !s.c);
   const texName = id => (T[id] || T.plain)[state.lang];
 
   /* ================= Цвет ================= */
@@ -137,7 +140,22 @@
       l: { ink: '#FFFFFF', op: .92, soft: .5, star: '#FFFFFF', heart: '#FFFFFF', petal: '#FFFFFF', center: '#FFC53D' },
       d: { ink: '#2A1F3D', op: .22, soft: .16, star: '#F5B400', heart: '#FF4FA0', petal: '#FFFFFF', center: '#F59E0B' }
     };
+    // «Надутый шарик»: размытая форма буквы служит картой высот,
+    // по ней считается объёмное освещение и блик.
     let out = `
+      <filter id="inflate" x="-15%" y="-15%" width="130%" height="130%" color-interpolation-filters="sRGB">
+        <feGaussianBlur in="SourceAlpha" stdDeviation="8" result="h"/>
+        <feDiffuseLighting in="h" surfaceScale="10" diffuseConstant="1" lighting-color="#fff" result="d">
+          <feDistantLight azimuth="235" elevation="50"/>
+        </feDiffuseLighting>
+        <feSpecularLighting in="h" surfaceScale="10" specularConstant=".5" specularExponent="20" lighting-color="#fff" result="s">
+          <feDistantLight azimuth="235" elevation="60"/>
+        </feSpecularLighting>
+        <feComposite in="SourceGraphic" in2="d" operator="arithmetic" k1=".74" k2=".36" result="c"/>
+        <feComposite in="s" in2="SourceAlpha" operator="in" result="s2"/>
+        <feComposite in="c" in2="s2" operator="arithmetic" k2="1" k3=".4" result="c2"/>
+        <feComposite in="c2" in2="SourceAlpha" operator="in"/>
+      </filter>
       <linearGradient id="gloss" x1="0" y1="0" x2="0" y2="1">
         <stop offset="0" stop-color="#fff" stop-opacity=".62"/>
         <stop offset=".26" stop-color="#fff" stop-opacity=".2"/>
@@ -218,35 +236,27 @@
   const glyph = (ch, extra) => { const el = svg('text', textAttrs(ch, extra)); el.textContent = ch; return el; };
 
   function letterGroup(ch, m, st, idx, defs, id) {
-    const col = C[st.c] || C.sky;
+    const hex = colorHex(st.c);
     const tex = T[st.t] ? st.t : 'plain';
-    const dark = shade(col.hex, -.24), deep = shade(col.hex, -.38);
     const outer = svg('g', { class: 'L', 'data-i': idx });
+    // рамка текущей буквы (высота задаётся в buildWords)
+    const selbox = svg('rect', { class: 'selbox', x: m.x - SW / 2 - BOX_PAD, width: m.w + SW + BOX_PAD * 2, rx: 12 });
     const inner = svg('g', { class: 'inner' });
-    outer.append(inner);
-
-    // объём (толщина буквы)
-    const steps = 4;
-    for (let k = steps; k >= 1; k--) {
-      const c = k === steps ? deep : dark;
-      inner.append(glyph(ch, { y: (DEPTH * k) / steps, fill: c, stroke: c }));
+    const body = svg('g', { filter: 'url(#inflate)' });
+    body.append(glyph(ch, { fill: hex, stroke: hex }));
+    if (tex !== 'plain' && st.c) {
+      const mid = `m${id}-${idx}`;
+      const mask = svg('mask', { id: mid, maskUnits: 'userSpaceOnUse', x: m.x - SW, y: m.y - SW, width: m.w + SW * 2, height: m.h + SW * 2 });
+      mask.append(glyph(ch, { fill: '#fff', stroke: '#fff' }));
+      defs.append(mask);
+      body.append(svg('rect', {
+        x: m.x - SW / 2 - 2, y: m.y - SW / 2 - 2, width: m.w + SW + 4, height: m.h + SW + 4,
+        fill: `url(#tx-${tex}-${isLight(hex) ? 'd' : 'l'})`, mask: `url(#${mid})`
+      }));
     }
-    // лицевая сторона
-    inner.append(glyph(ch, { fill: col.hex, stroke: col.hex }));
-
-    // маска формы буквы — для узоров и бликов без «швов»
-    const mid = `m${id}-${idx}`;
-    const mask = svg('mask', { id: mid, maskUnits: 'userSpaceOnUse', x: m.x - SW, y: m.y - SW, width: m.w + SW * 2, height: m.h + SW * 2 });
-    mask.append(glyph(ch, { fill: '#fff', stroke: '#fff' }));
-    defs.append(mask);
-    const box = { x: m.x - SW / 2 - 2, y: m.y - SW / 2 - 2, width: m.w + SW + 4, height: m.h + SW + 4 };
-    if (tex !== 'plain') inner.append(svg('rect', { ...box, fill: `url(#tx-${tex}-${isLight(col.hex) ? 'd' : 'l'})`, mask: `url(#${mid})` }));
-    inner.append(svg('rect', { ...box, fill: 'url(#gloss)', mask: `url(#${mid})` }));
-    inner.append(svg('rect', { ...box, fill: 'url(#shine)', mask: `url(#${mid})` }));
-
-    // область нажатия + точка выделения
-    inner.append(svg('rect', { ...box, height: box.height + DEPTH, fill: 'transparent' }));
-    outer.append(svg('circle', { class: 'dot', cx: m.x + m.w / 2, cy: m.y + m.h + SW / 2 + DEPTH + 9, r: 5.5, fill: '#1E1530' }));
+    inner.append(body);
+    outer.append(selbox, inner);
+    outer._selbox = selbox;
     return outer;
   }
 
@@ -255,27 +265,34 @@
     const id = ++uid;
     const words = text.trim().split(/ +/).filter(Boolean);
     let idx = 0, top = Infinity, bottom = -Infinity;
+    const groups = [];
     const built = words.map((word, wi) => {
       const chars = [...word];
       const el = svg('svg', { class: 'word' + (opts.enter ? ' enter' : ''), role: 'img', 'aria-label': word });
       const defs = svg('defs');
       el.append(defs);
       let x = 0;
-      chars.forEach((ch, k) => {
+      chars.forEach(ch => {
         const m = metric(ch);
-        const g = letterGroup(ch, m, styles[idx] || state.def, idx, defs, `${id}w${wi}`);
+        const g = letterGroup(ch, m, styles[idx] || { c: null, t: 'plain' }, idx, defs, `${id}w${wi}`);
         g.setAttribute('transform', `translate(${(x - (m.x - SW / 2)).toFixed(2)} 0)`);
         g.style.setProperty('--k', idx);
         el.append(g);
+        groups.push(g);
         x += m.w + SW + GAP;
         top = Math.min(top, m.y - SW / 2);
-        bottom = Math.max(bottom, m.y + m.h + SW / 2 + DEPTH);
+        bottom = Math.max(bottom, m.y + m.h + SW / 2);
         idx++;
       });
       return { el, w: x - GAP };
     });
-    const pad = 6;
-    top -= pad + 8; bottom += pad + 10; // запас на «подпрыгивание» и точку выделения
+    // одинаковая высота рамки у всех букв
+    groups.forEach(g => {
+      g._selbox.setAttribute('y', top - BOX_PAD);
+      g._selbox.setAttribute('height', bottom - top + BOX_PAD * 2);
+    });
+    const pad = BOX_PAD + 2;
+    top -= pad; bottom += pad;
     built.forEach(b => b.el.setAttribute('viewBox', `${-pad} ${top} ${b.w + pad * 2} ${bottom - top}`));
     return { words: built, top, bottom, pad };
   }
@@ -326,7 +343,7 @@
     const token = ++renderToken;
     const ghost = letters().length === 0;
     const text = ghost ? 'ARIPTER' : state.text;
-    const styles = ghost ? [...text].map((_, i) => ({ c: PASTEL[i % PASTEL.length], t: 'plain' })) : state.styles;
+    const styles = ghost ? [...text].map(() => ({ ...state.def })) : state.styles;
     await ensureFont(text);
     if (token !== renderToken) return;
     const built = buildWords(text, styles, { enter });
@@ -349,58 +366,60 @@
   new ResizeObserver(() => lastBuilt && layoutWords(preview, lastBuilt, innerWidth >= 900 ? 170 : 120)).observe(preview);
 
   function syncSelectionView() {
-    const hasSel = state.sel.size > 0;
-    preview.classList.toggle('dim', hasSel);
-    $$('.L', preview).forEach(g => g.classList.toggle('sel', state.sel.has(+g.dataset.i)));
-    $$('.lp', $('#letterPills')).forEach(p => p.classList.toggle('sel', state.sel.has(+p.dataset.i)));
-    const target = $('#target');
     const n = letters().length;
-    target.classList.toggle('on', hasSel);
-    $('#targetText').textContent = hasSel ? t('applySel', { n: state.sel.size }) : (n ? t('applyAll') : t('tipTap'));
-    const btn = $('#targetBtn');
-    btn.textContent = hasSel ? t('clearSel') : '';
-    btn.hidden = !hasSel;
+    if (state.cur >= n) state.cur = Math.max(0, n - 1);
+    $$('.L', preview).forEach(g => g.classList.toggle('cur', n > 0 && +g.dataset.i === state.cur));
     $('#stageHint').classList.toggle('off', n === 0);
+    renderStepper();
     renderSwatchState();
   }
 
   preview.addEventListener('click', e => {
     const g = e.target.closest('.L');
     if (!g || !letters().length) return;
-    toggleSel(+g.dataset.i);
+    setCur(+g.dataset.i);
   });
 
-  function toggleSel(i) {
-    if (state.sel.has(i)) state.sel.delete(i); else state.sel.add(i);
+  function setCur(i) {
+    const n = letters().length;
+    if (!n) return;
+    state.cur = (i + n) % n;
     navigator.vibrate?.(8);
     syncSelectionView();
   }
 
-  /* ================= Пилюли букв ================= */
-  function renderPills() {
-    const box = $('#letterPills');
-    box.replaceChildren();
-    let i = 0;
-    for (const ch of state.text.trim()) {
-      if (ch === ' ') { const gap = document.createElement('span'); gap.className = 'lp-gap'; box.append(gap); continue; }
-      const st = state.styles[i];
-      const col = C[st.c] || C.sky;
-      const b = document.createElement('button');
-      b.type = 'button';
-      b.className = 'lp' + (isLight(col.hex) ? ' light' : '');
-      b.dataset.i = i;
-      b.textContent = ch;
-      b.style.setProperty('--c', col.hex);
-      b.style.setProperty('--fg', isLight(col.hex) ? '#1E1530' : '#fff');
-      b.setAttribute('aria-label', `${ch}: ${colorName(st.c)}, ${texName(st.t)}`);
-      box.append(b);
-      i++;
+  /* ================= Выбор буквы: «Буква 1 из 3» ================= */
+  let thumbBuilt = null;
+  function renderStepper() {
+    const L = letters(), n = L.length;
+    const box = $('#stepper');
+    box.classList.toggle('empty', n === 0);
+    $('#prevLetter').disabled = n < 2;
+    $('#nextLetter').disabled = n < 2;
+    const title = $('#stTitle');
+    const thumb = $('#stThumb');
+    if (!n) {
+      title.textContent = t('stepAll');
+      $('#stHint').textContent = t('stepAllHint');
+      thumb.replaceChildren();
+      thumbBuilt = null;
+      return;
     }
+    const ch = L[state.cur];
+    title.innerHTML = '';
+    title.append(t('stepTitle', { i: state.cur + 1, n }));
+    const s = document.createElement('span');
+    s.textContent = ` · ${ch}`;
+    title.append(s);
+    $('#stHint').textContent = t('stepHint');
+    ensureFont(ch).then(() => {
+      thumbBuilt = buildWords(ch, [state.styles[state.cur]]);
+      thumb.replaceChildren(...thumbBuilt.words.map(w => w.el));
+      layoutWords(thumb, thumbBuilt, 60);
+    });
   }
-  $('#letterPills').addEventListener('click', e => {
-    const b = e.target.closest('.lp');
-    if (b) toggleSel(+b.dataset.i);
-  });
+  $('#prevLetter').addEventListener('click', () => setCur(state.cur - 1));
+  $('#nextLetter').addEventListener('click', () => setCur(state.cur + 1));
 
   /* ================= Цвета и узоры ================= */
   function renderSwatches() {
@@ -422,15 +441,15 @@
   }
   function renderTextures() {
     const box = $('#textures');
-    const base = C[activeStyle().c] || C.sky;
-    const v = isLight(base.hex) ? 'd' : 'l';
+    const baseHex = colorHex(activeStyle().c);
+    const v = isLight(baseHex) ? 'd' : 'l';
     box.replaceChildren(...TEXTURES.map(tx => {
       const b = document.createElement('button');
       b.type = 'button';
       b.className = 'tx';
       b.dataset.t = tx.id;
       const s = svg('svg', { viewBox: '0 0 56 56', 'aria-hidden': 'true' }, [
-        svg('rect', { width: 56, height: 56, fill: base.hex }),
+        svg('rect', { width: 56, height: 56, fill: baseHex }),
         tx.id === 'plain' ? svg('g') : svg('rect', { width: 56, height: 56, fill: `url(#tx-${tx.id}-${v})` }),
         svg('rect', { width: 56, height: 56, fill: 'url(#gloss)' })
       ]);
@@ -441,32 +460,27 @@
     }));
   }
   function activeStyle() {
-    if (state.sel.size) { const i = Math.min(...state.sel); return state.styles[i] || state.def; }
-    const s = state.styles;
-    if (s.length && s.every(x => x.c === s[0].c && x.t === s[0].t)) return s[0];
-    return state.def;
+    return letters().length ? (state.styles[state.cur] || state.def) : state.def;
   }
-  let lastActiveColor = null;
+  let lastActiveColor;
   function renderSwatchState() {
     const a = activeStyle();
-    const s = state.styles;
-    const targets = state.sel.size ? [...state.sel].map(i => s[i]) : (s.length ? s : [state.def]);
-    const sameC = targets.every(x => x && x.c === targets[0].c);
-    const sameT = targets.every(x => x && x.t === targets[0].t);
-    $$('.sw').forEach(b => b.setAttribute('aria-pressed', String(sameC && b.dataset.c === a.c)));
+    $$('.sw').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.c === a.c)));
     if (lastActiveColor !== a.c) { lastActiveColor = a.c; renderTextures(); }
-    $$('.tx').forEach(b => b.setAttribute('aria-pressed', String(sameT && b.dataset.t === a.t)));
-    const v = state.tab === 'color' ? (sameC ? colorName(a.c) : '—') : (sameT ? texName(a.t) : '—');
-    $('#currentName').textContent = t('current', { v });
+    $$('.tx').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.t === a.t)));
   }
 
+  /**
+   * Красим текущую букву. Буквы, у которых цвет ещё не выбран,
+   * получают этот же выбор — так первый цвет сразу ложится на всё имя.
+   */
   function applyStyle(patch) {
     const n = letters().length;
-    const targets = state.sel.size ? [...state.sel] : [...Array(n).keys()];
+    if (!n) { Object.assign(state.def, patch); afterChange({ rebuild: true }); return; }
+    const targets = new Set([state.cur]);
+    state.styles.forEach((s, i) => { if (!s.c) targets.add(i); });
     targets.forEach(i => Object.assign(state.styles[i], patch));
-    if (!state.sel.size) Object.assign(state.def, patch);
-    else if (state.sel.size === n) Object.assign(state.def, patch);
-    afterChange({ pop: targets });
+    afterChange({ pop: [...targets] });
   }
   $('#swatches').addEventListener('click', e => {
     const b = e.target.closest('.sw');
@@ -476,7 +490,6 @@
     const b = e.target.closest('.tx');
     if (b) applyStyle({ t: b.dataset.t });
   });
-  $('#targetBtn').addEventListener('click', () => { state.sel.clear(); syncSelectionView(); });
 
   $$('.tabs button').forEach(b => b.addEventListener('click', () => setTab(b.dataset.tab)));
   function setTab(tab) {
@@ -490,7 +503,7 @@
   $('#rainbowBtn').addEventListener('click', () => {
     const n = letters().length;
     if (!n) return nudgeName();
-    const targets = state.sel.size ? [...state.sel].sort((a, b) => a - b) : [...Array(n).keys()];
+    const targets = [...Array(n).keys()];
     const shift = Math.floor(Math.random() * RAINBOW.length);
     targets.forEach((i, k) => { state.styles[i].c = RAINBOW[(k + shift) % RAINBOW.length]; });
     afterChange({ pop: targets });
@@ -498,7 +511,7 @@
   $('#randomBtn').addEventListener('click', () => {
     const n = letters().length;
     if (!n) return nudgeName();
-    const targets = state.sel.size ? [...state.sel] : [...Array(n).keys()];
+    const targets = [...Array(n).keys()];
     const pick = a => a[Math.floor(Math.random() * a.length)];
     const pal = pick(PALETTES);
     const tex = Math.random() < .5 ? 'plain' : pick(TEXTURES.slice(1)).id;
@@ -553,11 +566,21 @@
     const prevLetters = letters().join('');
     state.text = text;
     const n = letters().length;
-    while (state.styles.length < n) state.styles.push({ ...state.def });
-    state.styles.length = n;
-    for (const i of [...state.sel]) if (i >= n) state.sel.delete(i);
+    fitStyles();
     const changed = prevLetters !== letters().join('');
     afterChange({ enter: changed && prevLetters.length === 0, rebuild: changed });
+  }
+  /**
+   * Подгоняет список стилей под число букв. Новая буква получает общий цвет,
+   * если все буквы одинаковые (или выбор сделан до ввода имени), иначе — без цвета.
+   */
+  function fitStyles() {
+    const n = letters().length, s = state.styles;
+    const uniform = s.length && s.every(x => x.c && x.c === s[0].c && x.t === s[0].t) ? s[0] : null;
+    const base = s.length ? uniform : state.def;
+    while (s.length < n) s.push(base ? { ...base } : { c: null, t: 'plain' });
+    s.length = n;
+    if (state.cur >= n) state.cur = Math.max(0, n - 1);
   }
   function nudgeName() {
     toast(t('errEmpty'));
@@ -583,15 +606,20 @@
       sumEl.classList.remove('bump'); void sumEl.offsetWidth; sumEl.classList.add('bump');
       shownTotal = total;
     }
-    $('#totalCalc').textContent = n
-      ? t('totalCalc', { n, w: plural(n, t('letterWords')), p: money(price) })
-      : t('totalEmpty', { p: money(PRICES[10]) });
+    const needColor = n > 0 && unpicked() >= 0;
+    const calc = $('#totalCalc');
+    calc.classList.toggle('warn', needColor);
+    calc.textContent = needColor
+      ? t('needColor')
+      : n
+        ? t('totalCalc', { n, w: plural(n, t('letterWords')), p: money(price) })
+        : t('totalEmpty', { p: money(PRICES[10]) });
     // счётчик
     $('#counterText').textContent = t('counter', { n });
     $('#counterFill').style.width = `${(n / MAX_LETTERS) * 100}%`;
     $('.counter').classList.toggle('full', n >= MAX_LETTERS);
     $('.field').classList.toggle('has', state.text.length > 0);
-    $('#orderBtn').classList.toggle('disabled', n === 0);
+    $('#orderBtn').classList.toggle('disabled', n === 0 || needColor);
   }
   function animateNumber(el, from, to) {
     const start = performance.now(), dur = 450;
@@ -604,7 +632,11 @@
   }
 
   function shareLink() {
-    const c = state.styles.map(s => COLORS.findIndex(x => x.id === s.c).toString(36) + TEXTURES.findIndex(x => x.id === s.t)).join('');
+    const code = s => {
+      const ci = COLORS.findIndex(x => x.id === s.c), ti = TEXTURES.findIndex(x => x.id === s.t);
+      return (ci < 0 ? 'z' : ci.toString(36)) + Math.max(0, ti);
+    };
+    const c = state.styles.map(code).join('');
     const q = new URLSearchParams({ s: state.size, t: state.text.trim(), c, lang: state.lang });
     const base = /^https?:/.test(location.protocol) ? location.origin + location.pathname : 'https://aripter.kz/';
     return `${base}#${q.toString()}`;
@@ -636,8 +668,17 @@
     $('#orderBtn').href = n ? `https://wa.me/${WA_PHONE}?text=${encodeURIComponent(buildMessage())}` : '#builder';
   }
   $('#orderBtn').addEventListener('click', e => {
-    if (!letters().length) { e.preventDefault(); nudgeName(); }
-    else updateOrderLink();
+    if (!letters().length) { e.preventDefault(); nudgeName(); return; }
+    const u = unpicked();
+    if (u >= 0) {
+      e.preventDefault();
+      toast(t('needColor'));
+      setCur(u);
+      setTab('color');
+      $('#step-color').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      return;
+    }
+    updateOrderLink();
   });
 
   /* ================= Примеры ================= */
@@ -671,7 +712,7 @@
     state.text = d.text;
     state.styles = d.styles.map(s => ({ ...s }));
     state.def = { ...d.styles[0] };
-    state.sel.clear();
+    state.cur = 0;
     input.value = d.text;
     afterChange({ enter: true, rebuild: true });
     $('#builder').scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -715,8 +756,8 @@
       if (DICT[saved.lang]) state.lang = saved.lang;
       if (PRICES[saved.size]) state.size = saved.size;
       if (typeof saved.text === 'string') state.text = sanitize(saved.text).out;
-      if (Array.isArray(saved.styles)) state.styles = saved.styles.map(s => ({ c: C[s.c] ? s.c : 'sky', t: T[s.t] ? s.t : 'plain' }));
-      if (saved.def && C[saved.def.c]) state.def = { c: saved.def.c, t: T[saved.def.t] ? saved.def.t : 'plain' };
+      if (Array.isArray(saved.styles)) state.styles = saved.styles.map(s => ({ c: C[s?.c] ? s.c : null, t: T[s?.t] ? s.t : 'plain' }));
+      if (saved.def) state.def = { c: C[saved.def.c] ? saved.def.c : null, t: T[saved.def.t] ? saved.def.t : 'plain' };
       if (typeof saved.note === 'string') state.note = saved.note;
     } else if ((navigator.language || '').toLowerCase().startsWith('kk')) {
       state.lang = 'kz';
@@ -736,16 +777,14 @@
       state.styles = [];
       for (let i = 0; i + 1 < code.length; i += 2) {
         const c = COLORS[parseInt(code[i], 36)], tx = TEXTURES[+code[i + 1]];
-        state.styles.push({ c: c ? c.id : 'sky', t: tx ? tx.id : 'plain' });
+        state.styles.push({ c: c ? c.id : null, t: tx ? tx.id : 'plain' });
       }
       if (state.styles[0]) state.def = { ...state.styles[0] };
-      state.sel.clear();
+      state.cur = 0;
       if (DICT[h.get('lang')]) state.lang = h.get('lang');
       history.replaceState(null, '', location.pathname + location.search);
     }
-    const n = letters().length;
-    while (state.styles.length < n) state.styles.push({ ...state.def });
-    state.styles.length = n;
+    fitStyles();
   }
   addEventListener('hashchange', () => {
     if (!new URLSearchParams(location.hash.slice(1)).has('t')) return;
@@ -765,7 +804,6 @@
     const key = letters().join('') + '|' + JSON.stringify(state.styles) + state.lang;
     if (o.rebuild || o.pop || key !== lastLetters) {
       renderPreview(!!o.enter, o.pop || null);
-      renderPills();
     }
     lastLetters = key;
     syncSelectionView();

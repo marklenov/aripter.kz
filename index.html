@@ -100,11 +100,12 @@
             <div><h2 data-i18n="step3">Цвет и узор</h2><p data-i18n="step3Sub"></p></div>
           </header>
 
-          <div class="target" id="target">
-            <span class="target-text" id="targetText"></span>
-            <button type="button" class="link-btn" id="targetBtn"></button>
+          <div class="stepper" id="stepper">
+            <button type="button" class="st-arrow" id="prevLetter" aria-label="&larr;"><svg viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></svg></button>
+            <div class="st-thumb" id="stThumb" aria-hidden="true"></div>
+            <div class="st-text"><b id="stTitle"></b><span id="stHint"></span></div>
+            <button type="button" class="st-arrow" id="nextLetter" aria-label="&rarr;"><svg viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></svg></button>
           </div>
-          <div class="letter-pills" id="letterPills" aria-label="Буквы"></div>
 
           <div class="tabs" role="tablist">
             <button type="button" role="tab" data-tab="color" data-i18n="tabColor">Цвет</button>
@@ -118,7 +119,6 @@
           <div class="panel" data-panel="texture" hidden>
             <div class="textures" id="textures"></div>
           </div>
-          <p class="current" id="currentName"></p>
 
           <div class="quick">
             <button type="button" class="pill" id="rainbowBtn"><span class="rb-dot"></span><span data-i18n="rainbow">Радуга</span></button>
