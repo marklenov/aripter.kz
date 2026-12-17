@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>aripter.kz — 3D бабл-буквы с именем на заказ</title>
+  <meta name="description" content="Собери надпись из объёмных 3D бабл-букв: выбери размер, цвет и узор каждой буквы. От 2 000 ₸ за букву. Заказ в WhatsApp.">
+  <meta name="theme-color" content="#FFF4EA">
+  <meta property="og:title" content="aripter.kz — 3D бабл-буквы с именем">
+  <meta property="og:description" content="Собери своё имя из объёмных бабл-букв. Каждой букве — свой цвет.">
+  <meta property="og:type" content="website">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Nunito:wght@600;700;800;900&family=Unbounded:wght@600;800;900&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- Общие SVG-заготовки: узоры, блики. Заполняются из app.js -->
+  <svg id="fx" class="fx" aria-hidden="true" focusable="false"><defs></defs></svg>
+  <svg id="measure" class="fx" aria-hidden="true" focusable="false"><text x="0" y="0"></text></svg>
+
+  <div class="blobs" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+
+  <header class="top">
+    <a class="logo" href="#" aria-label="aripter.kz">
+      <span class="logo-word">aripter</span><span class="logo-dot">.kz</span>
+    </a>
+    <span class="tagline" data-i18n="tagline">бабл-буквы на заказ</span>
+    <div class="lang" role="group" aria-label="Язык / Тіл">
+      <button type="button" data-lang="ru">Рус</button>
+      <button type="button" data-lang="kz">Қаз</button>
+    </div>
+  </header>
+
+  <main>
+    <section class="hero">
+      <p class="kicker" data-i18n="kicker">Ручная работа · 3D бабл-буквы</p>
+      <h1 data-i18n-html="heroTitle">Имя, которое хочется <em>обнять</em></h1>
+      <p class="hero-sub" data-i18n="heroSub"></p>
+      <ul class="chips">
+        <li><span class="chip-ico">₸</span><span data-i18n="chipPrice"></span></li>
+        <li><span class="chip-ico">Ә</span><span data-i18n="chipKz"></span></li>
+        <li><span class="chip-ico wa"><svg viewBox="0 0 24 24"><use href="#i-wa"/></svg></span><span data-i18n="chipWa"></span></li>
+      </ul>
+    </section>
+
+    <section class="builder" id="builder">
+      <div class="stage-wrap">
+        <div class="stage">
+          <div class="stage-head">
+            <span class="stage-label"><i class="live"></i><span data-i18n="previewLabel">Превью</span></span>
+            <span class="stage-size" id="stageSize">10 см</span>
+          </div>
+          <div class="preview" id="preview" aria-live="polite"></div>
+          <p class="stage-hint" id="stageHint" data-i18n="previewHint"></p>
+        </div>
+      </div>
+
+      <div class="steps">
+        <!-- 01 Размер -->
+        <section class="step" id="step-size">
+          <header class="step-head">
+            <span class="step-num">01</span>
+            <div><h2 data-i18n="step1">Размер</h2><p data-i18n="step1Sub"></p></div>
+          </header>
+          <div class="sizes" role="radiogroup">
+            <button type="button" class="size" role="radio" data-size="10">
+              <span class="size-art s10" aria-hidden="true">A</span>
+              <span class="size-cm">10 <small>см</small></span>
+              <span class="size-desc" data-i18n="size10Desc"></span>
+              <span class="size-price"><b data-price="10"></b> <span data-i18n="perLetter"></span></span>
+            </button>
+            <button type="button" class="size" role="radio" data-size="15">
+              <span class="size-art s15" aria-hidden="true">A</span>
+              <span class="size-cm">15 <small>см</small></span>
+              <span class="size-desc" data-i18n="size15Desc"></span>
+              <span class="size-price"><b data-price="15"></b> <span data-i18n="perLetter"></span></span>
+            </button>
+          </div>
+        </section>
+
+        <!-- 02 Надпись -->
+        <section class="step" id="step-name">
+          <header class="step-head">
+            <span class="step-num">02</span>
+            <div><h2 data-i18n="step2">Надпись</h2><p data-i18n="step2Sub"></p></div>
+          </header>
+          <div class="field">
+            <input id="nameInput" type="text" inputmode="text" autocomplete="off" autocorrect="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done" data-i18n-ph="namePh" aria-labelledby="step-name">
+            <button type="button" class="field-clear" id="nameClear" aria-label="×">×</button>
+          </div>
+          <div class="counter"><div class="counter-bar"><i id="counterFill"></i></div><span id="counterText"></span></div>
+        </section>
+
+        <!-- 03 Цвет и узор -->
+        <section class="step" id="step-color">
+          <header class="step-head">
+            <span class="step-num">03</span>
+            <div><h2 data-i18n="step3">Цвет и узор</h2><p data-i18n="step3Sub"></p></div>
+          </header>
+
+          <div class="target" id="target">
+            <span class="target-text" id="targetText"></span>
+            <button type="button" class="link-btn" id="targetBtn"></button>
+          </div>
+          <div class="letter-pills" id="letterPills" aria-label="Буквы"></div>
+
+          <div class="tabs" role="tablist">
+            <button type="button" role="tab" data-tab="color" data-i18n="tabColor">Цвет</button>
+            <button type="button" role="tab" data-tab="texture" data-i18n="tabTexture">Узор</button>
+            <i class="tabs-ink"></i>
+          </div>
+
+          <div class="panel" data-panel="color">
+            <div class="swatches" id="swatches"></div>
+          </div>
+          <div class="panel" data-panel="texture" hidden>
+            <div class="textures" id="textures"></div>
+          </div>
+          <p class="current" id="currentName"></p>
+
+          <div class="quick">
+            <button type="button" class="pill" id="rainbowBtn"><span class="rb-dot"></span><span data-i18n="rainbow">Радуга</span></button>
+            <button type="button" class="pill" id="randomBtn"><span class="dice">⚄</span><span data-i18n="random">Случайно</span></button>
+          </div>
+        </section>
+
+        <!-- 04 Пожелания -->
+        <section class="step" id="step-note">
+          <header class="step-head">
+            <span class="step-num">04</span>
+            <div><h2 data-i18n="step4">Пожелания</h2><p data-i18n="step4Sub"></p></div>
+          </header>
+          <textarea id="noteInput" rows="2" maxlength="300" data-i18n-ph="notePh"></textarea>
+        </section>
+      </div>
+    </section>
+
+    <section class="examples">
+      <div class="sec-head">
+        <h2 data-i18n="exTitle">Идеи для вдохновения</h2>
+        <p data-i18n="exSub"></p>
+      </div>
+      <div class="ex-track" id="examples"></div>
+    </section>
+
+    <section class="feats">
+      <div class="sec-head"><h2 data-i18n="featTitle">Почему aripter</h2></div>
+      <div class="feat-grid">
+        <article class="feat c1"><span class="feat-ico">🎨</span><h3 data-i18n="f1t"></h3><p data-i18n="f1d"></p></article>
+        <article class="feat c2"><span class="feat-ico kz">Ә</span><h3 data-i18n="f2t"></h3><p data-i18n="f2d"></p></article>
+        <article class="feat c3"><span class="feat-ico">👀</span><h3 data-i18n="f3t"></h3><p data-i18n="f3d"></p></article>
+        <article class="feat c4"><span class="feat-ico">🎁</span><h3 data-i18n="f4t"></h3><p data-i18n="f4d"></p></article>
+      </div>
+    </section>
+
+    <section class="how">
+      <div class="sec-head"><h2 data-i18n="howTitle">Как заказать</h2></div>
+      <ol class="how-list">
+        <li><b>1</b><div><h3 data-i18n="h1t"></h3><p data-i18n="h1d"></p></div></li>
+        <li><b>2</b><div><h3 data-i18n="h2t"></h3><p data-i18n="h2d"></p></div></li>
+        <li><b>3</b><div><h3 data-i18n="h3t"></h3><p data-i18n="h3d"></p></div></li>
+      </ol>
+    </section>
+
+    <section class="faq">
+      <div class="sec-head"><h2 data-i18n="faqTitle">Вопросы и ответы</h2></div>
+      <div class="faq-list">
+        <details><summary data-i18n="q1"></summary><p data-i18n="a1"></p></details>
+        <details><summary data-i18n="q2"></summary><p data-i18n="a2"></p></details>
+        <details><summary data-i18n="q3"></summary><p data-i18n="a3"></p></details>
+        <details><summary data-i18n="q4"></summary><p data-i18n="a4"></p></details>
+        <details><summary data-i18n="q5"></summary><p data-i18n="a5"></p></details>
+        <details><summary data-i18n="q6"></summary><p data-i18n="a6"></p></details>
+      </div>
+    </section>
+  </main>
+
+  <footer class="foot">
+    <div class="logo small"><span class="logo-word">aripter</span><span class="logo-dot">.kz</span></div>
+    <p><span data-i18n="footer">Бабл-буквы на заказ</span> · © <span id="year">2026</span></p>
+    <a class="foot-wa" id="footWa" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><use href="#i-wa"/></svg><span data-i18n="footerWa"></span></a>
+  </footer>
+
+  <!-- Нижняя панель заказа -->
+  <div class="buybar" id="buybar">
+    <div class="buy-total">
+      <span class="buy-label" data-i18n="total">Итого</span>
+      <span class="buy-sum" id="totalSum">0 ₸</span>
+      <span class="buy-calc" id="totalCalc"></span>
+    </div>
+    <a class="buy-btn" id="orderBtn" target="_blank" rel="noopener" data-i18n-aria="orderAria">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-wa"/></svg>
+      <span data-i18n="order">Заказать</span>
+    </a>
+  </div>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+  <svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-wa" viewBox="0 0 24 24"><path fill="currentColor" d="M12.04 2C6.58 2 2.13 6.45 2.13 11.91c0 1.75.46 3.45 1.32 4.95L2.05 22l5.25-1.38a9.9 9.9 0 0 0 4.74 1.21h.01c5.46 0 9.91-4.45 9.91-9.91A9.86 9.86 0 0 0 12.04 2Zm0 18.15h-.01a8.2 8.2 0 0 1-4.19-1.15l-.3-.18-3.12.82.83-3.04-.2-.31a8.23 8.23 0 0 1-1.26-4.38c0-4.54 3.7-8.24 8.25-8.24a8.2 8.2 0 0 1 8.24 8.25c0 4.54-3.7 8.23-8.24 8.23Zm4.52-6.16c-.25-.12-1.47-.72-1.7-.81-.22-.08-.39-.12-.55.13-.17.24-.64.8-.78.97-.14.17-.29.19-.54.06-.25-.12-1.05-.39-1.99-1.23-.74-.66-1.23-1.47-1.38-1.72-.14-.25-.02-.38.11-.5.11-.11.25-.29.37-.43.12-.15.17-.25.25-.42.08-.17.04-.31-.02-.43-.06-.12-.55-1.33-.76-1.82-.2-.48-.4-.41-.55-.42h-.47a.9.9 0 0 0-.66.31c-.22.25-.86.85-.86 2.07 0 1.22.89 2.4 1.01 2.56.12.17 1.75 2.67 4.24 3.74.59.26 1.05.41 1.41.52.59.19 1.13.16 1.56.1.48-.07 1.47-.6 1.67-1.18.21-.58.21-1.07.15-1.18-.06-.1-.22-.16-.47-.28Z"/></symbol>
+  </svg>
+
+  <script src="js/i18n.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
