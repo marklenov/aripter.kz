@@ -263,19 +263,22 @@ em { font-style: normal; }
 .tabs-ink { position: absolute; top: 4px; left: 4px; width: calc(50% - 4px); height: 40px; border-radius: 999px; background: #fff; box-shadow: 0 4px 14px -6px rgba(30,21,48,.35); transition: transform .35s var(--ease); }
 .tabs[data-active="texture"] .tabs-ink { transform: translateX(100%); }
 
-.swatches { display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px 8px; }
-.sw {
-  aspect-ratio: 1; border-radius: 50%; position: relative;
+.swatches { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px 8px; }
+.sw { display: grid; justify-items: center; align-content: start; gap: 6px; min-width: 0; }
+.sw i {
+  display: block; width: 100%; max-width: 58px; aspect-ratio: 1; border-radius: 50%; position: relative;
   background: radial-gradient(circle at 32% 28%, rgba(255,255,255,.85) 0 10%, rgba(255,255,255,0) 38%), var(--c);
   box-shadow: inset 0 -5px 0 rgba(0,0,0,.14), inset 0 0 0 1px rgba(0,0,0,.06);
   transition: transform .25s var(--ease), box-shadow .2s;
 }
-.sw:active { transform: scale(.9); }
-.sw[aria-pressed="true"] { box-shadow: inset 0 -5px 0 rgba(0,0,0,.14), 0 0 0 3px #fff, 0 0 0 5px var(--ink); transform: scale(1.04); }
-.sw[aria-pressed="true"]::after {
+.sw span { font-size: 11px; font-weight: 800; line-height: 1.15; color: var(--ink-2); text-align: center; }
+.sw:active i { transform: scale(.9); }
+.sw[aria-pressed="true"] i { box-shadow: inset 0 -5px 0 rgba(0,0,0,.14), 0 0 0 3px #fff, 0 0 0 5px var(--ink); transform: scale(1.04); }
+.sw[aria-pressed="true"] span { color: var(--ink); }
+.sw[aria-pressed="true"] i::after {
   content: ""; position: absolute; inset: 34%; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3);
 }
-.sw.light[aria-pressed="true"]::after { background: var(--ink); }
+.sw.light[aria-pressed="true"] i::after { background: var(--ink); }
 
 .textures { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
 .tx { display: grid; justify-items: center; gap: 6px; font-size: 12px; font-weight: 800; color: var(--ink-2); padding: 4px 0; }
@@ -395,7 +398,6 @@ em { font-style: normal; }
 @media (min-width: 560px) {
   .tagline { display: inline; }
   .ex-track { grid-auto-columns: 44%; }
-  .swatches { grid-template-columns: repeat(8, 1fr); }
   .textures { grid-template-columns: repeat(7, 1fr); }
 }
 @media (min-width: 900px) {

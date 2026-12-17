@@ -8,31 +8,18 @@
   const MAX_LETTERS = 15;
   const STORE_KEY = 'aripter:v1';
 
+  // Цвета, которые есть в наличии. id — английское название пластика.
   const COLORS = [
-    { id: 'white',     hex: '#F7F4EE', ru: 'Белый',        kz: 'Ақ' },
-    { id: 'vanilla',   hex: '#F5E6C8', ru: 'Ваниль',       kz: 'Ваниль' },
-    { id: 'biscuit',   hex: '#E2C499', ru: 'Бисквит',      kz: 'Бисквит' },
-    { id: 'caramel',   hex: '#C98A4B', ru: 'Карамель',     kz: 'Карамель' },
-    { id: 'cocoa',     hex: '#7B5136', ru: 'Какао',        kz: 'Какао' },
-    { id: 'black',     hex: '#2A2630', ru: 'Чёрный',       kz: 'Қара' },
-    { id: 'grey',      hex: '#9AA3AE', ru: 'Серый',        kz: 'Сұр' },
-    { id: 'lemon',     hex: '#FFE45C', ru: 'Лимон',        kz: 'Лимон' },
-    { id: 'sunflower', hex: '#FFBE2E', ru: 'Подсолнух',    kz: 'Күнбағыс' },
-    { id: 'orange',    hex: '#FF8A3D', ru: 'Апельсин',     kz: 'Апельсин' },
-    { id: 'peach',     hex: '#FFB59A', ru: 'Персик',       kz: 'Шабдалы' },
-    { id: 'coral',     hex: '#FF6F61', ru: 'Коралл',       kz: 'Маржан' },
-    { id: 'red',       hex: '#E63946', ru: 'Красный',      kz: 'Қызыл' },
-    { id: 'raspberry', hex: '#FF4FA0', ru: 'Малиновый',    kz: 'Таңқурай' },
-    { id: 'pink',      hex: '#FF9FC6', ru: 'Розовый',      kz: 'Қызғылт' },
-    { id: 'powder',    hex: '#F8CAD6', ru: 'Пудра',        kz: 'Пудра' },
-    { id: 'lavender',  hex: '#C9B6F2', ru: 'Лаванда',      kz: 'Лаванда' },
-    { id: 'violet',    hex: '#8B5CF6', ru: 'Фиолетовый',   kz: 'Күлгін' },
-    { id: 'navy',      hex: '#22407A', ru: 'Тёмно-синий',  kz: 'Қою көк' },
-    { id: 'blue',      hex: '#3B82F6', ru: 'Синий',        kz: 'Көк' },
-    { id: 'sky',       hex: '#8FD3FF', ru: 'Голубой',      kz: 'Көгілдір' },
-    { id: 'mint',      hex: '#A8E6CF', ru: 'Мятный',       kz: 'Жалбыз' },
-    { id: 'pistachio', hex: '#C5D99A', ru: 'Фисташка',     kz: 'Пісте' },
-    { id: 'green',     hex: '#34B26B', ru: 'Зелёный',      kz: 'Жасыл' }
+    { id: 'sakura',     hex: '#F7C3D2', ru: 'Сакура',          kz: 'Сакура' },             // Sakura pink
+    { id: 'pink',       hex: '#FF6FA8', ru: 'Розовый',         kz: 'Қызғылт' },            // Pink
+    { id: 'red',        hex: '#E03A3E', ru: 'Красный',         kz: 'Қызыл' },              // Red
+    { id: 'hotyellow',  hex: '#FFB700', ru: 'Ярко-жёлтый',     kz: 'Ашық сары' },          // Hot yellow
+    { id: 'yellow',     hex: '#FFE45C', ru: 'Жёлтый',          kz: 'Сары' },               // Yellow
+    { id: 'creamgreen', hex: '#CDE7B4', ru: 'Кремово-зелёный', kz: 'Кремді жасыл' },       // Cream green
+    { id: 'forest',     hex: '#2F6B42', ru: 'Лесной зелёный',  kz: 'Орман жасылы' },       // Forest green
+    { id: 'sky',        hex: '#8CCDF2', ru: 'Небесно-голубой', kz: 'Көгілдір' },           // Sky blue
+    { id: 'taro',       hex: '#B9A2D8', ru: 'Таро',            kz: 'Таро' },               // Taro purple
+    { id: 'wood',       hex: '#BC8A5F', ru: 'Дерево',          kz: 'Ағаш' }                // Wooden
   ];
   const TEXTURES = [
     { id: 'plain',  ru: 'Гладкий',  kz: 'Біркелкі' },
@@ -43,16 +30,25 @@
     { id: 'knit',   ru: 'Вязка',    kz: 'Тоқыма' },
     { id: 'teddy',  ru: 'Плюш',     kz: 'Плюш' }
   ];
-  const RAINBOW = ['red', 'orange', 'sunflower', 'green', 'sky', 'blue', 'violet', 'raspberry'];
-  const PASTEL = ['pink', 'peach', 'lemon', 'mint', 'sky', 'lavender', 'powder'];
+  const RAINBOW = ['red', 'hotyellow', 'yellow', 'creamgreen', 'forest', 'sky', 'taro', 'pink'];
+  const PASTEL = ['sakura', 'yellow', 'creamgreen', 'sky', 'taro'];
+  const PALETTES = [
+    PASTEL, RAINBOW,
+    ['sakura', 'pink', 'red'],
+    ['sky', 'taro', 'sakura'],
+    ['forest', 'creamgreen', 'wood'],
+    ['hotyellow', 'yellow', 'creamgreen'],
+    ['wood', 'sakura', 'creamgreen', 'sky']
+  ];
 
+  const ex = (text, size, bg, pairs) => ({ text, size, bg, styles: pairs.map(p => { const [c, t = 'plain'] = p.split(':'); return { c, t }; }) });
   const EXAMPLES = [
-    { text: 'АЙША',   size: 15, bg: '#FFE7F1', styles: ['pink', 'lavender', 'sky', 'mint'].map(c => ({ c, t: 'plain' })) },
-    { text: 'ӘЛИХАН', size: 15, bg: '#E3EEFF', styles: [['navy','stars'],['blue','plain'],['sky','stars'],['navy','plain'],['blue','stars'],['sky','plain']].map(([c, t]) => ({ c, t })) },
-    { text: 'MIA',    size: 10, bg: '#FFF1D6', styles: [['raspberry','daisy'],['sunflower','daisy'],['raspberry','daisy']].map(([c, t]) => ({ c, t })) },
-    { text: 'АЙҒЕРІМ', size: 10, bg: '#F1E9FF', styles: 'violet lavender powder pink powder lavender violet'.split(' ').map(c => ({ c, t: 'hearts' })) },
-    { text: 'LOVE',   size: 15, bg: '#FFE4E1', styles: [['red','plain'],['pink','hearts'],['red','plain'],['pink','hearts']].map(([c, t]) => ({ c, t })) },
-    { text: 'ТИМУР',  size: 10, bg: '#E2F7EC', styles: [['green','teddy'],['caramel','knit'],['green','teddy'],['caramel','knit'],['green','teddy']].map(([c, t]) => ({ c, t })) }
+    ex('АЙША',    15, '#FFE7F1', ['sakura', 'taro', 'sky', 'creamgreen']),
+    ex('ӘЛИХАН',  15, '#E3F1FB', ['sky:stars', 'forest', 'sky:stars', 'forest', 'sky:stars', 'forest']),
+    ex('MIA',     10, '#FFF1D6', ['pink:daisy', 'hotyellow:daisy', 'pink:daisy']),
+    ex('АЙҒЕРІМ', 10, '#F1E9FF', ['taro:hearts', 'sakura:hearts', 'pink:hearts', 'sakura:hearts', 'taro:hearts', 'sakura:hearts', 'pink:hearts']),
+    ex('LOVE',    15, '#FFE4E1', ['red', 'pink:hearts', 'red', 'pink:hearts']),
+    ex('ТИМУР',   10, '#E8F4E0', ['forest:teddy', 'wood:knit', 'forest:teddy', 'wood:knit', 'forest:teddy'])
   ];
 
   /* Геометрия букв (в единицах SVG при font-size 100) */
@@ -330,7 +326,7 @@
     const token = ++renderToken;
     const ghost = letters().length === 0;
     const text = ghost ? 'ARIPTER' : state.text;
-    const styles = ghost ? PASTEL.map(c => ({ c, t: 'plain' })) : state.styles;
+    const styles = ghost ? [...text].map((_, i) => ({ c: PASTEL[i % PASTEL.length], t: 'plain' })) : state.styles;
     await ensureFont(text);
     if (token !== renderToken) return;
     const built = buildWords(text, styles, { enter });
@@ -415,8 +411,11 @@
       b.className = 'sw' + (isLight(c.hex) ? ' light' : '');
       b.dataset.c = c.id;
       b.style.setProperty('--c', c.hex);
-      b.setAttribute('aria-label', c[state.lang]);
       b.title = c[state.lang];
+      const ball = document.createElement('i');
+      const name = document.createElement('span');
+      name.textContent = c[state.lang];
+      b.append(ball, name);
       return b;
     }));
     renderTextures();
@@ -501,7 +500,7 @@
     if (!n) return nudgeName();
     const targets = state.sel.size ? [...state.sel] : [...Array(n).keys()];
     const pick = a => a[Math.floor(Math.random() * a.length)];
-    const pal = pick([PASTEL, RAINBOW, ['navy', 'blue', 'sky', 'white'], ['raspberry', 'pink', 'powder', 'lavender'], ['caramel', 'biscuit', 'vanilla', 'cocoa'], ['green', 'mint', 'pistachio', 'lemon']]);
+    const pal = pick(PALETTES);
     const tex = Math.random() < .5 ? 'plain' : pick(TEXTURES.slice(1)).id;
     let prev = '';
     targets.forEach(i => {
